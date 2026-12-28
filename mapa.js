@@ -1,5 +1,8 @@
 /*
   Registros do Laboratório — PWA | mapa.js
+  Versão: 1.1 | Dezembro 2026
+  + Glicosímetro: visto da supervisão no teste não conforme (quem concluiu o plano,
+    data e eficácia) e parecer do mês da unidade no detalhe
   Versão: 1.0 | Dezembro 2026
   + Mapa do mês único com três abas: Temperatura, Checklist e Glicosímetro
   + Temperatura e Glicosímetro com seletor que mostra o status de cada
@@ -303,12 +306,28 @@ function renderMapaGlic(d) {
       return x ? '<div class="det-linha"><span>Controle ' + n + (x.faixa ? ' · faixa ' + esc(x.faixa) : '') + '</span><b class="' + (x.ok ? 'txt-ok' : 'txt-nc') + '">' + esc(x.valor) + ' mg/dL</b></div>' : '';
     };
     linhas.push('<div class="det-linha"><span>' + esc(s.data + ' · ' + s.nome) + '</span><b class="' + (s.nc ? 'txt-nc' : 'txt-ok') + '">' + (s.nc ? 'Não conforme' : 'Conforme') + '</b></div>' +
-      nv(1, s.n1) + nv(2, s.n2) + (s.acao ? '<div class="det-linha"><span>Ação corretiva<br><small>' + esc(s.acao) + '</small></span><b></b></div>' : ''));
+      nv(1, s.n1) + nv(2, s.n2) + (s.acao ? '<div class="det-linha"><span>Ação corretiva<br><small>' + esc(s.acao) + '</small></span><b></b></div>' : '') + vistoGlic(s));
   });
   if (!linhas.length) linhas.push('<p class="muted">' + ({ pend: 'Teste desta semana ainda não registrado (prazo até ' + esc(w.fimTxt) + ').', atraso: 'Semana encerrada sem teste deste aparelho.', fut: 'Semana ainda não começou.', fora: 'O aparelho ainda não tinha teste nesta unidade.' }[w.st] || '') + '</p>');
-  $('mesDetalhe').innerHTML = '<b>Semana ' + w.n + ' · ' + esc(w.periodo) + ' · ' + esc(d.sel) + '</b>' + linhas.join('') +
+  $('mesDetalhe').innerHTML = '<b>Semana ' + w.n + ' · ' + esc(w.periodo) + ' · ' + esc(d.sel) + '</b>' + linhas.join('') + aprovacaoGlic(d) +
     (w.st === 'pend' ? '<button type="button" class="btn" id="mesIrRegistro">Registrar teste semanal</button>' : '');
   if (w.st === 'pend') $('mesIrRegistro').addEventListener('click', abrirGlic);
+}
+
+function vistoGlic(s) {
+  if (!s.nc) return '';
+  var v = s.visto;
+  if (!v) return '<div class="det-linha"><span>Visto da supervisão<br><small>aguardando a próxima sincronização (10h e 16h)</small></span><b class="txt-pend">—</b></div>';
+  if (v.status !== 'Concluido') return '<div class="det-linha"><span>Visto da supervisão<br><small>plano de ação em aberto</small></span><b class="txt-pend">aberto</b></div>';
+  return '<div class="det-linha"><span>Visto da supervisão · ' + esc(v.nome || '—') + ' · ' + esc(v.data) + (v.nota ? '<br><small>' + esc(v.nota) + '</small>' : '') + '</span>' +
+    '<b class="' + (v.eficacia === 'Não eficaz' ? 'txt-nc' : 'txt-ok') + '">' + esc(v.eficacia || 'concluído') + '</b></div>';
+}
+
+function aprovacaoGlic(d) {
+  var a = d.aprovacao;
+  if (!a) return '<div class="det-linha"><span>Aprovação do mês pela supervisão</span><b class="txt-escuro">aguardando</b></div>';
+  return '<div class="det-linha"><span>Aprovação do mês · ' + esc(a.nome || '—') + ' · ' + esc(a.data) + (a.observacoes ? '<br><small>' + esc(a.observacoes) + '</small>' : '') + '</span>' +
+    '<b class="' + (a.parecer === 'Aprovado' ? 'txt-ok' : (a.parecer === 'Reprovado' ? 'txt-nc' : 'txt-pend')) + '">' + esc(a.parecer) + '</b></div>';
 }
 
 // =============================================================================
